@@ -1,0 +1,72 @@
+<!doctype html><html lang="hi-Latn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overload Uncle</title>
+<meta name="claude:search" content="Overload Uncle is an endless Hinglish scooter balancing game. Hold left or right to keep a growing stack of luggage from toppling. Bright cartoon street style, playable on phone or computer.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#2b2d5c}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+</style></head><body><canvas id="c" aria-label="Overload Uncle game. Left aur right arrow se balance karo."></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,state='start',tilt,vel,items,dist,next,dir=0,best=0,shake=0,line='',last=0,fall=0,keys={};
+try{best=+localStorage.getItem('uncleBest')||0}catch(e){}
+const STUFF=[['Cylinder','#e5484d',34,48],['Cooler','#7cc4f0',62,44],['Sofa','#9b5de5',96,36],['TV','#333',58,40],['Atta bori','#f1e3c0',60,32],['Trunk','#3a8f5c',76,30],['Matka','#c4673a',42,40],['Padosi','#ff9f1c',40,52]];
+const SAY=['Arre mera cylinder!','Aunty ko mat batana!','EMI abhi baaki thi!','Bas do gali aur thi!','Padosi ji, aap theek ho?'];
+function size(){const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+function reset(){tilt=.02;vel=0;items=[];dist=0;next=3;dir=0;fall=0;state='play'}
+function press(px){if(state==='play'){dir=px<W/2?-1:1}else if(state!=='fall')reset()}
+c.addEventListener('pointerdown',e=>press(e.clientX));
+['pointerup','pointercancel','pointerleave'].forEach(n=>c.addEventListener(n,()=>dir=0));
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){keys.l=1;if(state==='play')dir=-1}else if(e.key==='ArrowRight'){keys.r=1;if(state==='play')dir=1}else if(e.key===' '&&state!=='play'&&state!=='fall')reset()});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0;dir=keys.l?-1:keys.r?1:0});
+function update(dt){
+ if(state==='fall'){fall+=dt*.5;shake=Math.max(0,shake-dt*20);if(fall>1.1)state='over';return}
+ if(state!=='play')return;
+ dist+=dt*(12+Math.min(dist/80,20));
+ next-=dt;
+ if(next<=0){const s=STUFF[Math.random()*STUFF.length|0];items.push({s,off:(Math.random()-.5)*16});vel+=(Math.random()<.5?-1:1)*(.16+Math.min(items.length*.012,.2));shake=8;next=Math.max(2.2,4.5-dist/600);line=s[0]+' chadh gaya!'}
+ const hard=Math.min(dist/1500,1),easy=Math.min(dist/150,1);
+ vel+=(tilt*(.7+items.length*.05+hard)+dir*2.1+Math.sin(dist/17)*.12*easy)*dt;
+ vel*=Math.pow(.35,dt);tilt+=vel*dt;shake=Math.max(0,shake-dt*20);
+ if(Math.abs(tilt)>.75){state='fall';fall=0;shake=18;line=SAY[Math.random()*SAY.length|0];if(dist>best){best=Math.floor(dist);try{localStorage.setItem('uncleBest',best)}catch(e){}}}
+}
+function box(a,b,w,h,col,r=6){x.fillStyle=col;x.strokeStyle='#1c1c33';x.lineWidth=3;x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fill();x.stroke()}
+function dot(a,b,r,col){x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+function text(t,y,s,col='#fff'){x.font=`800 ${s}px 'Baloo 2',sans-serif`;x.textAlign='center';while(x.measureText(t).width>W-24&&s>10){s--;x.font=`800 ${s}px 'Baloo 2',sans-serif`}x.lineWidth=5;x.strokeStyle='#1c1c33';x.lineJoin='round';x.strokeText(t,W/2,y);x.fillStyle=col;x.fillText(t,W/2,y)}
+function eyes(y,g=7){[-g,g].forEach(a=>{dot(a,y,4,'#fff');dot(a,y+1,2,'#1c1c33')})}
+function art(n,w,h,col){const l=-w/2,t=-h/2,ink='#1c1c33';
+if(n==='Cylinder'){box(-9,t,18,10,'#999',3);box(l,t+7,w,h-7,col,14);box(l+3,t+h/2,w-6,5,'#fff',2)}
+else if(n==='Cooler'){box(l,t,w,h-5,col,8);for(let i=0;i<4;i++)box(l+7,t+7+i*8,32,3,'#1d5d85',1);dot(l+w-12,t+11,5,'#fff');dot(l+10,t+h-3,4,ink);dot(-l-10,t+h-3,4,ink)}
+else if(n==='Sofa'){box(l+8,t,w-16,h-10,col,10);box(l,t+10,18,h-12,'#7b3fc4',8);box(-l-18,t+10,18,h-12,'#7b3fc4',8);box(l+16,4,w/2-17,11,'#c39bf0',5);box(1,4,w/2-17,11,'#c39bf0',5)}
+else if(n==='TV'){box(l,t,w,h-4,col,7);box(l+6,t+6,w-20,h-16,'#8fe3ff',5);dot(-l-7,t+10,3,'#ffd23f');dot(-l-7,t+20,3,'#e5484d');eyes(-3)}
+else if(n==='Atta bori'){box(l,t+6,w,h-6,col,13);box(-11,t,22,9,col,3);box(-13,t+7,26,4,'#c4673a',2);dot(0,6,7,'#d99a2b')}
+else if(n==='Trunk'){box(l,t,w,h,col,5);box(l,t+8,w,3,ink,1);[-24,24].forEach(a=>box(a-3,t,6,h,'#c9c9c9',2));box(-6,t+6,12,10,'#ffd23f',2)}
+else if(n==='Matka'){dot(0,4,19,col);x.lineWidth=3;x.stroke();box(-11,t,22,9,'#a5522c',4);box(-17,1,34,4,'#fff1c9',2)}
+else{box(l+4,-2,w-8,h/2+2,col,9);dot(0,-13,13,'#d9986a');box(-13,t,26,8,ink,4);eyes(-15,5);box(-8,-8,16,4,ink,2)}}
+function draw(){
+ const road=H*.78,d=dist||0;
+ x.fillStyle='#ffb4a2';x.fillRect(0,0,W,H);dot(W*.8,H*.24,38,'#ffd23f');
+ for(let i=-1;i<W/90+1;i++){const bx=i*90-(d*6%90),n=Math.floor(d*6/90)+i,h=70+Math.abs(n*47%90);box(bx,road-h,78,h,['#2a9d8f','#e76f51','#6d6875','#457b9d'][((n%4)+4)%4],3)}
+ x.fillStyle='#2b2d5c';x.fillRect(0,road,W,H-road);x.fillStyle='#ffd23f';
+ for(let i=0;i<W/80+2;i++)x.fillRect(i*80-(d*14%80),road+42,40,7);
+ x.save();x.translate(W/2+(Math.random()-.5)*shake,road+8);
+ const k=Math.min(1,H/700);x.scale(k,k);
+ [-48,48].forEach(a=>{dot(a,-18,22,'#1c1c33');dot(a,-18,8,'#ccc')});
+ box(-62,-52,124,26,'#06d6a0',12);
+ x.rotate(state==='start'?0:state==='play'?tilt:tilt+Math.sign(tilt)*Math.min(fall*2,.9));
+ box(-18,-100,36,50,'#fff');dot(0,-116,19,'#d9986a');x.fillStyle='#1c1c33';x.fillRect(-13,-110,26,6);dot(-7,-120,3,'#1c1c33');dot(7,-120,3,'#1c1c33');box(-20,-140,40,14,'#e5484d',7);
+ let y=-142;const all=items||[],tall=all.reduce((a,i)=>a+i.s[3],0),z=Math.min(1,Math.max(120,road/k-190)/(tall||1));
+ x.translate(0,-142);x.scale(z,z);y=0;
+ all.forEach((it,i)=>{const[n,col,w,h]=it.s;y-=h;const fly=state==='play'?0:fall*fall*220;x.save();x.translate(it.off+Math.sign(tilt)*fly*(.4+i*.12),y+h/2+fly*.5);x.rotate(fly/90);art(n,w,h,col);x.font="800 13px 'Baloo 2',sans-serif";x.textAlign='center';x.lineWidth=3;x.lineJoin='round';x.strokeStyle='#1c1c33';x.strokeText(n,0,h/2-3);x.fillStyle='#fff';x.fillText(n,0,h/2-3);x.restore()});
+ x.restore();
+ if(state==='start'){text('Overload Uncle',H*.14,44,'#ffd23f');text('Uncle jis taraf jhukein,',H*.23,22);text('ulti taraf dabaye rakho',H*.23+28,22);text('Shuru karne ke liye tap karo',H*.93,21)}
+ else{text(Math.floor(d)+' m',48,36);text('Best '+best+' m',76,17);
+  if(state==='play'){text(line,108,20,'#ffd23f');const m=Math.min(W-60,280);box(W/2-m/2,122,m,12,'#fff');dot(W/2+tilt/.75*m/2,128,10,Math.abs(tilt)>.45?'#e5484d':'#06d6a0');text('◀ left          right ▶',H*.94,22)}
+  else{text(line,H*.2,30,'#ffd23f');if(state==='over')text('Dobara ke liye tap karo',H*.93,24)}}
+}
+function loop(t){const dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
